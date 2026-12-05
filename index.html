@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>TONIA | Customer Support</title>
+<meta name="description" content="Chat with TONIA for product enquiries, pricing and orders.">
+<meta name="theme-color" content="#073b32">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="avatar" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26"><path fill="#fff" d="M12 21s-7-4.6-9.3-9A5.3 5.3 0 0 1 12 6.4 5.3 5.3 0 0 1 21.3 12C19 16.4 12 21 12 21z"/></svg></div>
+    <div class="who"><h1>TONIA</h1><p><span class="dot"></span>Customer support, online now</p></div>
+    <button id="menuBtn" class="icon-btn" aria-label="Menu" aria-haspopup="true">
+      <svg viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="5" r="2" fill="#fff"/><circle cx="12" cy="12" r="2" fill="#fff"/><circle cx="12" cy="19" r="2" fill="#fff"/></svg>
+    </button>
+    <div id="menu" hidden>
+      <button id="aboutBtn">About saved chats</button>
+      <button id="clearBtn">Clear chat</button>
+    </div>
+  </header>
+  <div id="status" hidden></div>
+  <div id="warn" hidden>Your browser is blocking saved chats. This conversation will be lost when you close the page.</div>
+  <main id="chat" aria-live="polite"></main>
+  <div id="chips"></div>
+  <form class="composer" id="form" autocomplete="off">
+    <textarea id="input" rows="1" placeholder="Type your message here" aria-label="Type your message" enterkeyhint="send"></textarea>
+    <button id="send" type="submit" aria-label="Send message"><svg viewBox="0 0 24 24" width="24" height="24"><path fill="#fff" d="M3.4 20.4 21 12 3.4 3.6l-.1 6.5L15 12 3.3 13.9z"/></svg></button>
+  </form>
+  <input type="file" id="file" accept="image/*" hidden>
+  <div id="modal" hidden><div class="sheet">
+    <h2>About saved chats</h2>
+    <p>Your conversation, order details and payment receipt are saved <strong>only on this phone or browser</strong>. They are not uploaded to a TONIA server, so our team cannot see them automatically.</p>
+    <p>If you clear your browser data or use a different phone or browser, the saved chat will be erased.</p>
+    <p>Please do not share details of your health condition in this chat.</p>
+    <button id="closeModal" class="primary">Okay, got it</button>
+  </div></div>
+  <div id="toast" role="status"></div>
+</div>
+<script src="js/config.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
