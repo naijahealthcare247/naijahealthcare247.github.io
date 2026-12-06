@@ -221,7 +221,7 @@
       newState: newState,
       respond: respond,
       label: function (st) { return LABEL[st.stage] || ""; },
-      greet: function () { return [{ role: "bot", text: cfg.greeting }, { role: "bot", text: "", card: { type: "product" }, replies: ["How much?", "I want to buy", "Delivery", "More information"] }]; },
+      greet: function () { return [{ role: "bot", text: cfg.greeting, replies: ["How much?", "I want to buy", "Delivery", "More information"] }]; },
       receipt: function (st) { st.receipt = true; st.stage = "awaiting_confirmation"; st.step = null; st.paymentStatus = "Awaiting Payment Confirmation"; return [{ role: "bot", text: EXACT_RECEIPT }]; },
       welcomeBack: function (st) {
         var out = [], say = function (t, x) { out.push(Object.assign({ role: "bot", text: t }, x || {})); };

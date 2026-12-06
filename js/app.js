@@ -6,6 +6,8 @@
   var chat = $("#chat"), chips = $("#chips"), input = $("#input"), fileEl = $("#file");
   var data = S.get(KEY);
   if (!data || !data.state || !Array.isArray(data.messages)) data = { v: 1, messages: [], state: E.newState(), prefs: {} };
+  // drop the old product card from chats saved by earlier versions
+  data.messages = data.messages.filter(function (m) { return !(m.card && m.card.type === "product"); });
   var receipt = S.get(RKEY); // {dataUrl, ts}
   var chain = Promise.resolve();
   var money = function (v) { return C.product.currency + Number(v).toLocaleString("en-US"); };
