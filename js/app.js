@@ -29,7 +29,11 @@
     el.className = st.stage === "awaiting_confirmation" ? "wait" : "";
   }
   function toast(t) { var el = $("#toast"); el.textContent = t; el.className = "show"; setTimeout(function () { el.className = ""; }, 3200); }
-  function scroll() { chat.scrollTop = chat.scrollHeight; }
+  function scroll() {
+    var l = chat.lastElementChild; if (!l) return;
+    // tall cards (summary / payment): show from their top so nothing is hidden
+    chat.scrollTop = l.offsetHeight > chat.clientHeight - 40 ? l.offsetTop - chat.offsetTop - 8 : chat.scrollHeight;
+  }
 
   function cardHtml(c) {
     var st = data.state, P = C.product, pay = C.payment;
@@ -42,10 +46,13 @@
       return '<div class="sum"><h3>Order summary</h3>' + r("Product", d.product) + r("Quantity", d.qty) + r("Price each", money(d.unit)) + r("Name", d.name) + r("Phone", d.phone) + r("Delivery", d.address + ", " + d.city + ", " + d.state) +
         '<div class="row total"><span>Total</span><span>' + money(d.total) + '</span></div><div class="note">Any delivery charge will be confirmed by our team.</div></div>';
     }
-    var open = st.stage === "awaiting_payment";
-    return '<div class="pay"><h3>Payment details</h3><div class="row"><span>Bank</span><span>' + esc(pay.bank) + '</span></div><div class="row"><span>Account name</span><span>' + esc(pay.accountName) + '</span></div><div class="acct">' + esc(pay.accountNumber) + '</div><div class="row total"><span>Amount</span><span>' + money(c.amount) + '</span></div>' +
-      '<button class="btn" data-copy="' + esc(pay.accountNumber) + '">Copy account number</button>' +
-      (open ? '<button class="btn primary" data-receipt="1">I\'ve made payment</button>' : '<div class="note"><strong>Receipt submitted. Awaiting Payment Confirmation.</strong></div>') +
+    var open = st.stage === "awaiting_payment", f = function (l, v) { return '<div class="field"><label>' + l + "</label><b>" + esc(v) + "</b></div>"; };
+    return '<div class="pay"><h3>Payment details</h3><div class="amt"><span>Amount to pay</span><strong>' + money(c.amount) + "</strong></div>" +
+      f("Bank", pay.bank) + f("Account name", pay.accountName) +
+      '<div class="field"><label>Account number</label><div class="acct" data-copy="' + esc(pay.accountNumber) + '">' + esc(pay.accountNumber) + "</div></div>" +
+      '<button class="btn primary" data-copy="' + esc(pay.accountNumber) + '">Copy account number</button>' +
+      '<div class="scam"><strong>⚠️ Important:</strong> Pay only to the account above. If anyone gives you a different account outside this chat, it may be a scam. Do not pay it.</div>' +
+      (open ? '<button class="btn" data-receipt="1">I\'ve made payment</button>' : '<div class="note"><strong>Receipt submitted. Awaiting Payment Confirmation.</strong></div>') +
       '<div class="note">Our team confirms payments manually. Please do not pay twice.</div></div>';
   }
   function node(m) {
@@ -58,7 +65,7 @@
     return el;
   }
   function show(m) {
-    if (m.text && m.card) chat.appendChild(node({ role: m.role, text: m.text }));
+    if (m.text && m.card && m.card.type !== "payment") chat.appendChild(node({ role: m.role, text: m.text }));
     chat.appendChild(node(m)); scroll();
   }
   function renderChips() {
@@ -73,7 +80,7 @@
       chips.appendChild(b);
     });
   }
-  function renderAll() { chat.innerHTML = ""; data.messages.forEach(show); scroll(); renderChips(); status(); }
+  function renderAll() { chat.innerHTML = ""; data.messages.forEach(show); renderChips(); scroll(); status(); }
 
   function push(m) { m.ts = Date.now(); data.messages.push(m); show(m); save(); }
   // Human-like pacing: a short "reading" pause, then typing time based on message length.
@@ -90,7 +97,7 @@
       await wait(m.card && !len ? rnd(900, 1300) : Math.min(4200, Math.max(1100, len * rnd(24, 34))));
       t.remove(); setPresence("Customer support, online now"); push(m);
     }
-    renderChips();
+    renderChips(); scroll();
   }
   function send(text) {
     text = String(text || "").trim(); if (!text) return;
