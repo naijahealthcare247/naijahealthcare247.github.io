@@ -6,7 +6,7 @@
 })(typeof self !== "undefined" ? self : this, function () {
   "use strict";
   var STATES = ["Abia","Adamawa","Akwa Ibom","Anambra","Bauchi","Bayelsa","Benue","Borno","Cross River","Delta","Ebonyi","Edo","Ekiti","Enugu","Gombe","Imo","Jigawa","Kaduna","Kano","Katsina","Kebbi","Kogi","Kwara","Lagos","Nasarawa","Niger","Ogun","Ondo","Osun","Oyo","Plateau","Rivers","Sokoto","Taraba","Yobe","Zamfara","FCT"];
-  var LABEL = { none: "No order", enquiry: "Enquiry", collecting: "Order information being collected", eligibility: "Awaiting eligibility verification", awaiting_payment: "Awaiting payment", receipt_submitted: "Receipt submitted", awaiting_confirmation: "AWAITING CONFIRMATION" };
+  var LABEL = { none: "No order", enquiry: "Enquiry", collecting: "Order information being collected", eligibility: "Awaiting eligibility verification", awaiting_payment: "Awaiting payment", receipt_submitted: "Receipt submitted", awaiting_confirmation: "Awaiting Payment Confirmation" };
   var TYPO = { hw:"how", muc:"much", mch:"much", mush:"much", pric:"price", prise:"price", delivry:"delivery", delivary:"delivery", adress:"address", paymnt:"payment", avialable:"available", availble:"available", wnt:"want", wan:"want", buyy:"buy", ordr:"order", accout:"account", acount:"account", informtion:"information", infomation:"information", pls:"", plz:"", please:"", abeg:"", u:"you", ur:"your", yeah:"yes", yep:"yes", yea:"yes", wetin:"what" };
   var NUM = { one:1, two:2, three:3, four:4, five:5, six:6, seven:7, eight:8, nine:9, ten:10 };
   var EXACT_RECEIPT = "Thank you for making your payment. ❤️\n\nWe've received your payment notification. Our team is currently confirming the transaction, and we'll get back to you once verification is complete.\n\nThank you for your patience.";
@@ -56,7 +56,6 @@
       return I;
     }
     var Q = {
-      rx: "This is a prescription medicine. Do you have a valid prescription from a doctor or treatment centre?\n\nPlease don't share details about your health here. I only need to know if you have a prescription.",
       name: function () { return "May I have your full name, please?"; },
       phone: function (o) { return "Thank you, " + (o.name || "").split(" ")[0] + ". 😊 What phone number can our team reach you on?"; },
       state: function () { return "Which state should we deliver to?"; },
@@ -71,7 +70,7 @@
     function askStep(st, say) {
       var q = Q[st.step];
       if (st.step === "summary") return askNext(st, say);
-      if (st.step === "rx") return say(Q.rx, { replies: ["Yes, I have one", "No, I don't"] });
+      if (st.step === "rx") return askNext(st, say); // legacy saved chats
       if (q) say(q(st.order));
     }
     function askNext(st, say) {
@@ -87,15 +86,13 @@
       if (!P.available) return say(P.unavailableMessage);
       if (qty) o.qty = qty;
       st.stage = "collecting";
-      say("Certainly! 😊 I'll help you with the ordering process. First, let's confirm the necessary product and prescription requirements.");
-      if (o.hasRx) return askNext(st, say);
-      st.step = "rx"; say(Q.rx, { replies: ["Yes, I have one", "No, I don't"] });
+      say("Certainly! 😊 I'll help you with the ordering process. I'll just need a few details from you.");
+      askNext(st, say);
     }
     function confirmOrder(st, say) {
       var o = st.order; st.stage = "eligibility";
-      o.rxStatus = "declared by customer - pending pharmacist verification";
       st.stage = "awaiting_payment"; st.step = null;
-      say("Thank you, " + o.name.split(" ")[0] + ". ✅ Your order details have been saved.\n\nBecause this is a prescription medicine, our team must verify your prescription before the order is dispatched. Please keep it ready.");
+      say("Thank you, " + o.name.split(" ")[0] + ". ✅ Your order details have been saved.\n\nPlease make your payment using the details below. Your order will be processed by our pharmacy team after payment is confirmed, and any verification the pharmacy requires will be handled by them directly.");
       say("Here are the payment details for your order:", { card: { type: "payment", amount: o.qty * P.price }, replies: ["@receipt"] });
     }
     function qtyOf(n) {
@@ -132,11 +129,8 @@
         if (ph && (!o.phone || step === "phone")) o.phone = ph;
         if (stt && (!o.state || step === "state")) o.state = stt;
         var isQ = /\?/.test(text) || (other && words <= 8);
-        if (step === "rx") {
-          if (NO) { o.hasRx = false; st.stage = "enquiry"; st.step = null; done = true;
-            say("Thank you for being honest. 🙏 We can only supply this medicine with a valid prescription, so I can't continue with an order for now. Please see your doctor or treatment centre. You're welcome to come back once you have a prescription.", { replies: ["How much?", "Delivery"] }); }
-          else if (YES) { o.hasRx = true; done = true; askNext(st, say); }
-        } else if (step === "summary") {
+        if (step === "rx") { done = true; askNext(st, say); }
+        else if (step === "summary") {
           if (/\b(change|edit|wrong|not correct|incorrect|update)\b/.test(n) || NO) { st.step = "edit"; done = true; say("No problem. What would you like to change?", { replies: ["Name", "Phone", "State", "City", "Address", "Quantity"] }); }
           else if (YES) { done = true; confirmOrder(st, say); }
         } else if (step === "edit") {
@@ -195,7 +189,7 @@
       var parts = [], key = null, follow = null, reps = null, o = st.order;
       var faq = (P.faqs || []).filter(function (f) { return f.keywords.some(function (w) { return n.indexOf(w) >= 0; }); })[0];
       if (faq) { parts.push(faq.answer); key = "faq"; }
-      else if (I.medical) { parts.push("I'm not able to give medical advice, diagnose, or advise on how to take or dose any medicine. 🙏 Please follow your doctor's or pharmacist's instructions." + (P.approvedInfo.length ? "\n\nVerified product information:\n" + P.approvedInfo.map(function (x) { return "• " + x; }).join("\n") : "")); key = "med"; }
+      else if (I.medical) { parts.push("I'm not able to give medical advice or advise on how to take or dose any medicine. 🙏 Please follow the instructions given by your doctor or pharmacist. If you are unsure, please ask them before taking the medication." + (P.approvedInfo.length ? "\n\nVerified product information:\n" + P.approvedInfo.map(function (x) { return "• " + x; }).join("\n") : "")); key = "med"; }
       if (I.price) { parts.push((/^(na|is|e be|it)\b/.test(n) ? "Yes, the" : "The") + " advertised product goes for " + money(P.price) + ". 😊"); key = key || "price"; follow = "Would you like to know more about it or get assistance with an order?"; reps = ["More information", "I want to buy"]; }
       if (I.avail) { parts.push(P.available ? "Yes, the product is available at the moment. 😊" : P.unavailableMessage); key = key || "avail"; follow = follow || "Would you like to place an order?"; reps = reps || ["I want to buy", "How much?"]; }
       if (I.delivery) { parts.push("Delivery arrangements will depend on your location. Which state are you ordering from?"); key = key || "delivery"; follow = null; st.expect = "state"; reps = null; }
@@ -208,10 +202,10 @@
       if (I.pay) {
         if (st.stage === "awaiting_payment") { say("Here are the payment details for your order:", { card: { type: "payment", amount: o.qty * P.price }, replies: ["@receipt"] }); return true; }
         if (st.stage === "awaiting_confirmation") { say(EXACT_PENDING); return true; }
-        parts.push("I share payment details once your order information and prescription have been confirmed, so there are no mistakes. 😊"); key = key || "pay"; follow = "Would you like to start your order?"; reps = ["Yes, start my order"]; st.expect = "proceed";
+        parts.push("I share the payment details once your order information is complete, so there are no mistakes. 😊"); key = key || "pay"; follow = "Would you like to start your order?"; reps = ["Yes, start my order"]; st.expect = "proceed";
       }
       if (I.noUnd) {
-        parts.push("No problem, let me say it simply. 😊\n\n• The product costs " + money(P.price) + ".\n• To order, I ask a few short questions: your prescription, your name, phone number and delivery address.\n• Then I send the account details for payment.");
+        parts.push("No problem, let me say it simply. 😊\n\n• The product costs " + money(P.price) + ".\n• To order, I ask a few short questions: your name, phone number and delivery address.\n• Then I send the account details for payment.");
         key = key || "noUnd"; follow = "Which part should I explain again?"; reps = ["Price", "Delivery", "How to order"];
       }
       if (!parts.length) return false;
@@ -228,7 +222,7 @@
       respond: respond,
       label: function (st) { return LABEL[st.stage] || ""; },
       greet: function () { return [{ role: "bot", text: cfg.greeting }, { role: "bot", text: "", card: { type: "product" }, replies: ["How much?", "I want to buy", "Delivery", "More information"] }]; },
-      receipt: function (st) { st.receipt = true; st.stage = "awaiting_confirmation"; st.step = null; st.paymentStatus = "AWAITING CONFIRMATION"; return [{ role: "bot", text: EXACT_RECEIPT }]; },
+      receipt: function (st) { st.receipt = true; st.stage = "awaiting_confirmation"; st.step = null; st.paymentStatus = "Awaiting Payment Confirmation"; return [{ role: "bot", text: EXACT_RECEIPT }]; },
       welcomeBack: function (st) {
         var out = [], say = function (t, x) { out.push(Object.assign({ role: "bot", text: t }, x || {})); };
         if (st.stage === "awaiting_confirmation") say("Welcome back! 😊 " + EXACT_PENDING);

@@ -4,7 +4,8 @@ html,body{height:100%;margin:0}
 body{font:18px/1.5 Figtree,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--deep)}
 .app{max-width:780px;height:100dvh;margin:0 auto;display:flex;flex-direction:column;background:var(--bg);position:relative;box-shadow:0 0 80px #0007;overflow:hidden}
 .top{display:flex;align-items:center;gap:12px;padding:calc(12px + env(safe-area-inset-top)) 14px 14px 16px;background:linear-gradient(135deg,var(--deep),var(--teal));color:#fff;position:relative;z-index:5}
-.avatar{width:46px;height:46px;border-radius:50%;background:rgba(255,255,255,.14);display:grid;place-items:center;box-shadow:0 0 0 2px var(--sun)}
+.avatar{width:48px;height:48px;border-radius:50%;overflow:hidden;background:#2a8f7a;box-shadow:0 0 0 2px var(--sun)}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block}
 .who{flex:1}.who h1{margin:0;font-size:25px;font-weight:800;letter-spacing:.14em;line-height:1.1}
 .who p{margin:2px 0 0;font-size:14px;opacity:.9;display:flex;align-items:center;gap:6px}
 .dot{width:9px;height:9px;border-radius:50%;background:#59e3a7;box-shadow:0 0 0 3px rgba(89,227,167,.25)}
@@ -62,3 +63,8 @@ button:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 #toast.show{opacity:1;transform:translateX(-50%)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 @media (min-width:800px){.app{margin:20px auto;height:calc(100dvh - 40px);border-radius:28px}}
+
+.msg.bot,.typing{margin-left:42px;position:relative}
+.msg.bot{max-width:calc(100% - 56px)}
+.msg.card{width:min(calc(100% - 56px),380px)}
+.msg.bot.first::before,.typing.first::before{content:"";position:absolute;left:-42px;top:0;width:34px;height:34px;border-radius:50%;background:url(../assets/tonia.jpg) center 30%/cover;box-shadow:0 0 0 2px #fff,0 2px 6px #0a2a2430}

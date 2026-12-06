@@ -45,12 +45,13 @@
     var open = st.stage === "awaiting_payment";
     return '<div class="pay"><h3>Payment details</h3><div class="row"><span>Bank</span><span>' + esc(pay.bank) + '</span></div><div class="row"><span>Account name</span><span>' + esc(pay.accountName) + '</span></div><div class="acct">' + esc(pay.accountNumber) + '</div><div class="row total"><span>Amount</span><span>' + money(c.amount) + '</span></div>' +
       '<button class="btn" data-copy="' + esc(pay.accountNumber) + '">Copy account number</button>' +
-      (open ? '<button class="btn primary" data-receipt="1">I\'ve made payment</button>' : '<div class="note"><strong>Receipt submitted. Awaiting confirmation.</strong></div>') +
+      (open ? '<button class="btn primary" data-receipt="1">I\'ve made payment</button>' : '<div class="note"><strong>Receipt submitted. Awaiting Payment Confirmation.</strong></div>') +
       '<div class="note">Our team confirms payments manually. Please do not pay twice.</div></div>';
   }
   function node(m) {
     var el = document.createElement("div");
-    el.className = "msg " + m.role + (m.card ? " card" : "");
+    var prev = chat.lastElementChild;
+    el.className = "msg " + m.role + (m.card ? " card" : "") + (m.role === "bot" && !(prev && prev.classList.contains("bot")) ? " first" : "");
     if (m.card) el.innerHTML = cardHtml(m.card);
     else if (m.receipt) el.innerHTML = (receipt ? '<img alt="Payment receipt" src="' + receipt.dataUrl + '">' : "") + "<small>Payment receipt" + (receipt ? "" : " (preview not saved on this device)") + "</small>";
     else el.innerHTML = rich(m.text);
@@ -75,12 +76,19 @@
   function renderAll() { chat.innerHTML = ""; data.messages.forEach(show); scroll(); renderChips(); status(); }
 
   function push(m) { m.ts = Date.now(); data.messages.push(m); show(m); save(); }
+  // Human-like pacing: a short "reading" pause, then typing time based on message length.
+  var rnd = function (a, b) { return a + Math.random() * (b - a); };
+  function setPresence(t) { $("#presenceTxt").textContent = t; }
   async function botSay(list) {
     for (var i = 0; i < list.length; i++) {
-      var m = list[i], t = document.createElement("div"); t.className = "typing"; t.innerHTML = "<i></i><i></i><i></i>";
-      chips.innerHTML = ""; chat.appendChild(t); scroll();
-      await wait(Math.min(1500, 450 + (m.text || "").length * 9));
-      t.remove(); push(m);
+      var m = list[i], len = (m.text || "").length;
+      chips.innerHTML = "";
+      await wait(i === 0 ? rnd(700, 1300) : rnd(450, 800));            // reading / thinking
+      var prev = chat.lastElementChild, t = document.createElement("div");
+      t.className = "typing" + (prev && prev.classList.contains("bot") ? "" : " first");
+      t.innerHTML = "<i></i><i></i><i></i>"; chat.appendChild(t); scroll(); setPresence("typing…");
+      await wait(m.card && !len ? rnd(900, 1300) : Math.min(4200, Math.max(1100, len * rnd(24, 34))));
+      t.remove(); setPresence("Customer support, online now"); push(m);
     }
     renderChips();
   }

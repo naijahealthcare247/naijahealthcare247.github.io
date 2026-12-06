@@ -13,7 +13,6 @@ window.TONIA_CONFIG = {
     currency: "₦",
     available: true,
     unavailableMessage: "Sorry, the product is currently unavailable. Please check back soon. 🙏",
-    requiresPrescription: true,
     description: "",                   // ONLY text verified by your authorised pharmacy/supplier
     approvedInfo: [],                  // ONLY verified bullet points, e.g. ["Pack size: ..."]
     faqs: [
